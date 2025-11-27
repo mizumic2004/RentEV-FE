@@ -2,10 +2,17 @@
 
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { BrowserRouter } from "react-router-dom"; // Cần router
+import { BrowserRouter } from "react-router-dom";
 import App from "./App";
-import { AuthProvider } from "./context/AuthContext"; // Import
+import { AuthProvider } from "./context/AuthContext";
+
+// Legacy styles first (will be gradually replaced)
 import "./index.css";
+
+// Import Design System & Components (new) - should override legacy
+import "./styles/design-system.css";
+import "./styles/components.css";
+import "./styles/layout.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

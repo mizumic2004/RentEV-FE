@@ -10,7 +10,7 @@ import {
   createFeedback 
 } from "../../services/rental";
 import { useAuth } from "../../context/AuthContext";
-import "./car-detail.css";
+import "./CarDetailPage.css";
 
 export default function CarDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -74,14 +74,12 @@ export default function CarDetailPage() {
         setFeedbacks(feedbacksData);
         setAverageRating(avgRating);
 
-        // Check if current user can review (if logged in as Customer)
         if (user && user.role === "RENTER") {
           try {
             const eligibility = await checkFeedbackEligibility(id);
             setCanReview(eligibility.canReview);
             if (eligibility.canReview && eligibility.rentalId) {
               setEligibleRentalId(eligibility.rentalId);
-              // Check if user already reviewed this vehicle
               const userId = user.id || user.userId;
               const userFeedback = feedbacksData.find(f => f.userId === userId);
               setHasReviewed(!!userFeedback);
@@ -91,11 +89,9 @@ export default function CarDetailPage() {
             }
           } catch (err: any) {
             console.error("Error checking eligibility:", err);
-            // User might not be authorized or not logged in, ignore error
             setCanReview(false);
           }
         } else {
-          // Not logged in or not a customer
           setCanReview(false);
           setHasReviewed(false);
         }
@@ -109,14 +105,11 @@ export default function CarDetailPage() {
     loadFeedbacks();
   }, [id, user]);
 
-  // Map vehicle name to image (fallback if imageUrl is not provided)
   const getVehicleImage = (vehicle: IVehicle) => {
-    // Nếu có imageUrl từ API (đã được map với domain API), dùng luôn
     if (vehicle.imageUrl) {
       return vehicle.imageUrl;
     }
 
-    // Fallback: map theo tên xe nếu không có imageUrl
     const name = vehicle.vehicleName.toLowerCase();
     if (name.includes("vf7")) return "/images/car-vf7.jpg";
     if (name.includes("vf3")) return "/images/car-vf3.jpg";
@@ -127,15 +120,12 @@ export default function CarDetailPage() {
     if (name.includes("vf5")) return "/images/car-vf5.jpg";
     if (name.includes("vf9")) return "/images/car-vf9.jpg";
     if (name.includes("vf8")) return "/images/car-vf8.jpg";
-    return "/images/car-vf7.jpg"; // Default image
+    return "/images/car-vf7.jpg";
   };
 
   const formatPrice = (price?: number) => {
     if (!price) return "Liên hệ";
-    return new Intl.NumberFormat("vi-VN", {
-      style: "currency",
-      currency: "VND",
-    }).format(price);
+    return new Intl.NumberFormat("vi-VN").format(price) + " đ";
   };
 
   const handleBookNow = () => {
@@ -163,7 +153,6 @@ export default function CarDetailPage() {
         comment: comment.trim() || undefined
       });
 
-      // Reload feedbacks
       const [feedbacksData, avgRating] = await Promise.all([
         getFeedbacksByVehicle(id),
         getAverageRatingByVehicle(id)
@@ -182,18 +171,15 @@ export default function CarDetailPage() {
     }
   };
 
-  const renderStars = (rating: number) => {
-    return "⭐".repeat(rating) + "☆".repeat(5 - rating);
-  };
-
   const formatDate = (dateString?: string | null) => {
     return formatVietnamDateOnly(dateString);
   };
 
   if (loading) {
     return (
-      <div className="car-detail-container">
-        <div className="car-detail-loading">
+      <div className="detail-page">
+        <div className="detail-loading">
+          <div className="detail-loading__spinner"></div>
           <p>Đang tải chi tiết xe...</p>
         </div>
       </div>
@@ -202,11 +188,17 @@ export default function CarDetailPage() {
 
   if (error || !vehicle) {
     return (
-      <div className="car-detail-container">
-        <div className="car-detail-error">
+      <div className="detail-page">
+        <div className="detail-error">
+          <div className="detail-error__icon">
+            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M12 8v4M12 16h.01"/>
+            </svg>
+          </div>
           <h2>Không tìm thấy xe</h2>
           <p>{error || "Xe không tồn tại hoặc đã bị xóa."}</p>
-          <Link to="/home" className="btn btn--primary">
+          <Link to="/" className="detail-error__btn">
             Quay về trang chủ
           </Link>
         </div>
@@ -219,102 +211,133 @@ export default function CarDetailPage() {
     : [];
 
   return (
-    <div className="car-detail-container">
-      <div className="car-detail-content">
-        {/* Back button */}
-        <Link to="/home" className="car-detail-back">
-          ← Quay lại
-        </Link>
+    <div className="detail-page">
+      {/* Breadcrumb */}
+      <div className="detail-breadcrumb">
+        <div className="detail-breadcrumb__container">
+          <Link to="/" className="detail-breadcrumb__link">Trang chủ</Link>
+          <span className="detail-breadcrumb__separator">/</span>
+          <span className="detail-breadcrumb__current">{vehicle.vehicleName}</span>
+        </div>
+      </div>
 
-        {/* Main content */}
-        <div className="car-detail-main">
-          {/* Image section */}
-          <div className="car-detail-image-section">
-            <div className="car-detail-image-wrapper">
+      <div className="detail-container">
+        {/* Main Grid */}
+        <div className="detail-grid">
+          {/* Image Section */}
+          <div className="detail-gallery">
+            <div className="detail-gallery__main">
               <img
                 src={getVehicleImage(vehicle)}
                 alt={vehicle.vehicleName}
-                className="car-detail-image"
                 onError={(e) => {
                   (e.target as HTMLImageElement).src = "/images/car-vf7.jpg";
                 }}
               />
               {vehicle.status && (
-                <div className={`car-detail-status-badge status-${vehicle.status.toLowerCase()}`}>
+                <span className={`detail-gallery__badge ${vehicle.status === "Available" ? "available" : "unavailable"}`}>
                   {vehicle.status === "Available" ? "Có sẵn" : vehicle.status}
-                </div>
+                </span>
               )}
             </div>
           </div>
 
-          {/* Info section */}
-          <div className="car-detail-info-section">
-            {/* Title and type */}
-            <div className="car-detail-header">
-              <h1 className="car-detail-title">{vehicle.vehicleName}</h1>
+          {/* Info Section */}
+          <div className="detail-info">
+            <div className="detail-info__header">
+              <h1 className="detail-info__title">{vehicle.vehicleName}</h1>
               {vehicle.vehicleType && (
-                <p className="car-detail-type">{vehicle.vehicleType}</p>
+                <span className="detail-info__type">{vehicle.vehicleType}</span>
               )}
             </div>
 
-            {/* Price */}
-            <div className="car-detail-price-section">
-              <div className="car-detail-price">
-                {formatPrice(vehicle.pricePerDay)}
-                {vehicle.pricePerDay && <span className="car-detail-price-unit">/ngày</span>}
-              </div>
-              {vehicle.numberOfRenters !== undefined && vehicle.numberOfRenters > 0 && (
-                <p className="car-detail-renters">
-                  Đã có {vehicle.numberOfRenters} người thuê
-                </p>
-              )}
-              {averageRating > 0 && (
-                <div className="car-detail-rating" style={{ marginTop: "8px" }}>
-                  <span style={{ fontWeight: "600" }}>Đánh giá: </span>
-                  <span>{renderStars(Math.round(averageRating))}</span>
-                  <span style={{ marginLeft: "8px", color: "#666" }}>
-                    ({averageRating.toFixed(1)}/5.0 - {feedbacks.length} đánh giá)
-                  </span>
+            {/* Rating */}
+            {averageRating > 0 && (
+              <div className="detail-info__rating">
+                <div className="detail-info__stars">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <svg
+                      key={star}
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill={star <= Math.round(averageRating) ? "#fbbf24" : "none"}
+                      stroke="#fbbf24"
+                      strokeWidth="2"
+                    >
+                      <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
+                    </svg>
+                  ))}
                 </div>
-              )}
+                <span className="detail-info__rating-text">
+                  {averageRating.toFixed(1)} ({feedbacks.length} đánh giá)
+                </span>
+              </div>
+            )}
+
+            {/* Price */}
+            <div className="detail-info__price">
+              <span className="detail-info__price-value">{formatPrice(vehicle.pricePerDay)}</span>
+              <span className="detail-info__price-unit">/ngày</span>
             </div>
 
             {/* Description */}
             {vehicle.description && (
-              <div className="car-detail-description">
-                <h3>Mô tả</h3>
-                <p>{vehicle.description}</p>
+              <div className="detail-section">
+                <h3 className="detail-section__title">Mô tả</h3>
+                <p className="detail-section__text">{vehicle.description}</p>
               </div>
             )}
 
-            {/* Specifications */}
-            <div className="car-detail-specs">
-              <h3>Thông số kỹ thuật</h3>
-              <div className="car-detail-specs-grid">
+            {/* Specs */}
+            <div className="detail-section">
+              <h3 className="detail-section__title">Thông số kỹ thuật</h3>
+              <div className="detail-specs">
                 {vehicle.batteryCapacity && (
-                  <div className="car-detail-spec-item">
-                    <div className="car-detail-spec-icon">🔋</div>
-                    <div className="car-detail-spec-content">
-                      <div className="car-detail-spec-label">Dung lượng pin</div>
-                      <div className="car-detail-spec-value">{vehicle.batteryCapacity} kWh</div>
+                  <div className="detail-spec">
+                    <div className="detail-spec__icon">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <rect x="1" y="6" width="18" height="12" rx="2" ry="2"/>
+                        <line x1="23" y1="13" x2="23" y2="11"/>
+                        <line x1="6" y1="10" x2="6" y2="14"/>
+                        <line x1="10" y1="10" x2="10" y2="14"/>
+                      </svg>
+                    </div>
+                    <div className="detail-spec__content">
+                      <span className="detail-spec__label">Dung lượng pin</span>
+                      <span className="detail-spec__value">{vehicle.batteryCapacity} kWh</span>
                     </div>
                   </div>
                 )}
                 {vehicle.seatingCapacity && (
-                  <div className="car-detail-spec-item">
-                    <div className="car-detail-spec-icon">👥</div>
-                    <div className="car-detail-spec-content">
-                      <div className="car-detail-spec-label">Số chỗ ngồi</div>
-                      <div className="car-detail-spec-value">{vehicle.seatingCapacity} chỗ</div>
+                  <div className="detail-spec">
+                    <div className="detail-spec__icon">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                      </svg>
+                    </div>
+                    <div className="detail-spec__content">
+                      <span className="detail-spec__label">Số chỗ ngồi</span>
+                      <span className="detail-spec__value">{vehicle.seatingCapacity} chỗ</span>
                     </div>
                   </div>
                 )}
                 {vehicle.licensePlate && (
-                  <div className="car-detail-spec-item">
-                    <div className="car-detail-spec-icon">🚗</div>
-                    <div className="car-detail-spec-content">
-                      <div className="car-detail-spec-label">Biển số</div>
-                      <div className="car-detail-spec-value">{vehicle.licensePlate}</div>
+                  <div className="detail-spec">
+                    <div className="detail-spec__icon">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <rect x="1" y="3" width="15" height="13"/>
+                        <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
+                        <circle cx="5.5" cy="18.5" r="2.5"/>
+                        <circle cx="18.5" cy="18.5" r="2.5"/>
+                      </svg>
+                    </div>
+                    <div className="detail-spec__content">
+                      <span className="detail-spec__label">Biển số</span>
+                      <span className="detail-spec__value">{vehicle.licensePlate}</span>
                     </div>
                   </div>
                 )}
@@ -323,11 +346,15 @@ export default function CarDetailPage() {
 
             {/* Utilities */}
             {utilities.length > 0 && (
-              <div className="car-detail-utilities">
-                <h3>Tiện ích</h3>
-                <div className="car-detail-utilities-list">
+              <div className="detail-section">
+                <h3 className="detail-section__title">Tiện ích</h3>
+                <div className="detail-utilities">
                   {utilities.map((utility, index) => (
-                    <span key={index} className="car-detail-utility-badge">
+                    <span key={index} className="detail-utility">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                        <polyline points="22,4 12,14.01 9,11.01"/>
+                      </svg>
                       {utility}
                     </span>
                   ))}
@@ -335,129 +362,116 @@ export default function CarDetailPage() {
               </div>
             )}
 
-            {/* Action buttons */}
-            <div className="car-detail-actions">
+            {/* CTA */}
+            <div className="detail-cta">
               {vehicle.status === "Available" && vehicle.pricePerDay && vehicle.pricePerDay > 0 ? (
-                <button
-                  onClick={handleBookNow}
-                  className="btn btn--primary car-detail-book-btn"
-                >
+                <button onClick={handleBookNow} className="detail-cta__btn">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                    <line x1="16" y1="2" x2="16" y2="6"/>
+                    <line x1="8" y1="2" x2="8" y2="6"/>
+                    <line x1="3" y1="10" x2="21" y2="10"/>
+                  </svg>
                   Thuê ngay
                 </button>
-              ) : vehicle.status === "Available" && (!vehicle.pricePerDay || vehicle.pricePerDay <= 0) ? (
-                <p className="car-detail-unavailable-message">
-                  Xe chưa có giá. Vui lòng liên hệ để biết thêm thông tin.
-                </p>
               ) : (
-                <>
-                  <button
-                    onClick={handleBookNow}
-                    className="btn btn--primary car-detail-book-btn"
-                    disabled
-                  >
-                    Không có sẵn
-                  </button>
-                  <p className="car-detail-unavailable-message">
-                    Xe hiện không có sẵn để thuê
-                  </p>
-                </>
+                <button className="detail-cta__btn disabled" disabled>
+                  Không có sẵn
+                </button>
               )}
+              <p className="detail-cta__note">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+                Đặt cọc 30% - Hoàn tiền nếu hủy trước 24h
+              </p>
             </div>
           </div>
         </div>
 
         {/* Reviews Section */}
-        <div className="car-detail-reviews" style={{ marginTop: "40px", padding: "24px", backgroundColor: "#f9f9f9", borderRadius: "12px" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
-            <h2 style={{ margin: 0, fontSize: "24px", fontWeight: "600" }}>Đánh giá và nhận xét</h2>
+        <div className="detail-reviews">
+          <div className="detail-reviews__header">
+            <h2 className="detail-reviews__title">Đánh giá và nhận xét</h2>
             {averageRating > 0 && (
-              <div style={{ fontSize: "18px", fontWeight: "600" }}>
-                {renderStars(Math.round(averageRating))} {averageRating.toFixed(1)}/5.0
+              <div className="detail-reviews__summary">
+                <span className="detail-reviews__score">{averageRating.toFixed(1)}</span>
+                <div className="detail-reviews__stars">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <svg
+                      key={star}
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill={star <= Math.round(averageRating) ? "#fbbf24" : "none"}
+                      stroke="#fbbf24"
+                      strokeWidth="2"
+                    >
+                      <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
+                    </svg>
+                  ))}
+                </div>
+                <span className="detail-reviews__count">({feedbacks.length} đánh giá)</span>
               </div>
             )}
           </div>
 
-          {/* Review Form (for eligible users) */}
+          {/* Review Form */}
           {canReview && !hasReviewed && user && (
-            <div className="review-form-section" style={{ marginBottom: "32px", padding: "20px", backgroundColor: "white", borderRadius: "8px", border: "1px solid #e0e0e0" }}>
+            <div className="detail-reviews__form-section">
               {!showReviewForm ? (
-                <button
-                  onClick={() => setShowReviewForm(true)}
-                  className="btn btn--primary"
-                  style={{ width: "100%" }}
-                >
+                <button onClick={() => setShowReviewForm(true)} className="detail-reviews__write-btn">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                  </svg>
                   Viết đánh giá
                 </button>
               ) : (
-                <form onSubmit={handleSubmitReview}>
-                  <h3 style={{ marginTop: 0, marginBottom: "16px" }}>Đánh giá của bạn</h3>
+                <form onSubmit={handleSubmitReview} className="review-form">
+                  <h3 className="review-form__title">Đánh giá của bạn</h3>
                   
-                  <div style={{ marginBottom: "16px" }}>
-                    <label style={{ display: "block", marginBottom: "8px", fontWeight: "600" }}>
-                      Điểm đánh giá *
-                    </label>
-                    <div style={{ display: "flex", gap: "8px", fontSize: "24px" }}>
+                  <div className="review-form__rating">
+                    <label>Điểm đánh giá</label>
+                    <div className="review-form__stars">
                       {[1, 2, 3, 4, 5].map((star) => (
                         <button
                           key={star}
                           type="button"
                           onClick={() => setRating(star)}
-                          style={{
-                            background: "none",
-                            border: "none",
-                            cursor: "pointer",
-                            fontSize: "24px",
-                            padding: "4px",
-                          }}
+                          className={`review-form__star ${star <= rating ? "active" : ""}`}
                         >
-                          {star <= rating ? "⭐" : "☆"}
+                          <svg width="32" height="32" viewBox="0 0 24 24" fill={star <= rating ? "#fbbf24" : "none"} stroke="#fbbf24" strokeWidth="2">
+                            <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
+                          </svg>
                         </button>
                       ))}
+                      <span className="review-form__rating-text">{rating}/5</span>
                     </div>
-                    <span style={{ marginLeft: "8px", color: "#666" }}>{rating}/5</span>
                   </div>
 
-                  <div style={{ marginBottom: "16px" }}>
-                    <label style={{ display: "block", marginBottom: "8px", fontWeight: "600" }}>
-                      Nhận xét
-                    </label>
+                  <div className="review-form__comment">
+                    <label>Nhận xét</label>
                     <textarea
                       value={comment}
                       onChange={(e) => setComment(e.target.value)}
                       placeholder="Chia sẻ trải nghiệm của bạn về xe này..."
                       rows={4}
-                      style={{
-                        width: "100%",
-                        padding: "12px",
-                        border: "1px solid #ddd",
-                        borderRadius: "4px",
-                        fontSize: "14px",
-                        fontFamily: "inherit",
-                      }}
                     />
                   </div>
 
                   {reviewError && (
-                    <div style={{ color: "red", marginBottom: "16px", fontSize: "14px" }}>
-                      {reviewError}
-                    </div>
+                    <div className="review-form__error">{reviewError}</div>
                   )}
 
-                  <div style={{ display: "flex", gap: "12px" }}>
-                    <button
-                      type="submit"
-                      className="btn btn--primary"
-                      disabled={submittingReview}
-                    >
+                  <div className="review-form__actions">
+                    <button type="submit" className="review-form__submit" disabled={submittingReview}>
                       {submittingReview ? "Đang gửi..." : "Gửi đánh giá"}
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        setShowReviewForm(false);
-                        setReviewError(null);
-                      }}
-                      className="btn"
+                      onClick={() => { setShowReviewForm(false); setReviewError(null); }}
+                      className="review-form__cancel"
                       disabled={submittingReview}
                     >
                       Hủy
@@ -469,55 +483,65 @@ export default function CarDetailPage() {
           )}
 
           {hasReviewed && (
-            <div style={{ padding: "12px", backgroundColor: "#e8f5e9", borderRadius: "4px", marginBottom: "24px", color: "#2e7d32" }}>
-              ✓ Bạn đã đánh giá xe này
+            <div className="detail-reviews__reviewed">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                <polyline points="22,4 12,14.01 9,11.01"/>
+              </svg>
+              Bạn đã đánh giá xe này
             </div>
           )}
 
           {/* Feedbacks List */}
-          {loadingFeedbacks ? (
-            <div style={{ textAlign: "center", padding: "40px" }}>Đang tải đánh giá...</div>
-          ) : feedbacks.length === 0 ? (
-            <div style={{ textAlign: "center", padding: "40px", color: "#666" }}>
-              Chưa có đánh giá nào. Hãy là người đầu tiên đánh giá xe này!
-            </div>
-          ) : (
-            <div className="feedbacks-list">
-              {feedbacks.map((feedback) => (
-                <div
-                  key={feedback.feedbackId}
-                  style={{
-                    padding: "20px",
-                    backgroundColor: "white",
-                    borderRadius: "8px",
-                    marginBottom: "16px",
-                    border: "1px solid #e0e0e0",
-                  }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "12px" }}>
-                    <div>
-                      <div style={{ fontWeight: "600", marginBottom: "4px" }}>
-                        {feedback.userName || "Khách hàng"}
+          <div className="detail-reviews__list">
+            {loadingFeedbacks ? (
+              <div className="detail-reviews__loading">Đang tải đánh giá...</div>
+            ) : feedbacks.length === 0 ? (
+              <div className="detail-reviews__empty">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                </svg>
+                <p>Chưa có đánh giá nào</p>
+                <span>Hãy là người đầu tiên đánh giá xe này!</span>
+              </div>
+            ) : (
+              feedbacks.map((feedback) => (
+                <div key={feedback.feedbackId} className="review-card">
+                  <div className="review-card__header">
+                    <div className="review-card__user">
+                      <div className="review-card__avatar">
+                        {(feedback.userName || "K").charAt(0).toUpperCase()}
                       </div>
-                      <div style={{ fontSize: "14px", color: "#666" }}>
-                        {formatDate(feedback.createdAt)}
+                      <div className="review-card__info">
+                        <span className="review-card__name">{feedback.userName || "Khách hàng"}</span>
+                        <span className="review-card__date">{formatDate(feedback.createdAt)}</span>
                       </div>
                     </div>
                     {feedback.rating && (
-                      <div style={{ fontSize: "20px" }}>
-                        {renderStars(feedback.rating)}
+                      <div className="review-card__rating">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <svg
+                            key={star}
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill={star <= feedback.rating! ? "#fbbf24" : "none"}
+                            stroke="#fbbf24"
+                            strokeWidth="2"
+                          >
+                            <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
+                          </svg>
+                        ))}
                       </div>
                     )}
                   </div>
                   {feedback.comment && (
-                    <div style={{ marginTop: "12px", lineHeight: "1.6", color: "#333" }}>
-                      {feedback.comment}
-                    </div>
+                    <p className="review-card__comment">{feedback.comment}</p>
                   )}
                 </div>
-              ))}
-            </div>
-          )}
+              ))
+            )}
+          </div>
         </div>
       </div>
     </div>

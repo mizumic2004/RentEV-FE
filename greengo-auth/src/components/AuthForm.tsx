@@ -1,14 +1,10 @@
-// File: src/components/AuthForm.tsx (Bản nâng cấp fix 400)
+// File: src/components/AuthForm.tsx
 
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-
-// Import cả 2 "vũ khí"
-import { register, verifyOtp, resendVerificationEmail } from "../services/auth"; // (Service cho Register)
-import { useAuth } from "../context/AuthContext"; // (Context cho Login)
+import { register, verifyOtp, resendVerificationEmail } from "../services/auth";
+import { useAuth } from "../context/AuthContext";
 import type { LoginResponseFromBE } from "../services/auth";
-
-// (Ông tự import CSS cho Form này nhé, ví dụ: import "./AuthForm.css")
 
 const DEVICE_STORAGE_KEY = "greengo_trusted_device_id";
 
@@ -34,13 +30,13 @@ type Props = Readonly<{
 }>;
 
 export default function AuthForm({ mode }: Props) {
-  // === 1. STATE CHO 6 TRƯỜNG ===
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [identityCard, setIdentityCard] = useState("");
   const [driverLicense, setDriverLicense] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   
   const [error, setError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
@@ -58,24 +54,20 @@ export default function AuthForm({ mode }: Props) {
   
   const navigate = useNavigate();
   const location = useLocation();
-  const { login: loginContext, completeLoginWithToken } = useAuth(); // Lấy hàm login từ context
+  const { login: loginContext, completeLoginWithToken } = useAuth();
 
   const isLogin = mode === "login";
 
   useEffect(() => {
     const stored = getDeviceIdFromStorage();
-    if (stored) {
-      setDeviceId(stored);
-    }
+    if (stored) setDeviceId(stored);
   }, []);
 
   const resolveDeviceId = (): string | undefined => {
     let current = deviceId;
     if (!current) {
       current = getDeviceIdFromStorage();
-      if (current) {
-        setDeviceId(current);
-      }
+      if (current) setDeviceId(current);
     }
     return current ?? undefined;
   };
@@ -106,9 +98,7 @@ export default function AuthForm({ mode }: Props) {
   };
 
   useEffect(() => {
-    return () => {
-      stopOtpCountdown();
-    };
+    return () => stopOtpCountdown();
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -133,19 +123,12 @@ export default function AuthForm({ mode }: Props) {
         setLoading(false);
       }
     } else {
-      const registerData = {
-        fullName,
-        email,
-        password,
-        phone,
-        identityCard,
-        driverLicense,
-      };
+      const registerData = { fullName, email, password, phone, identityCard, driverLicense };
       
       try {
-        await register(registerData); // Gọi API register (6 món)
+        await register(registerData);
         setRegistrationSuccess(true);
-        setInfoMessage("Đăng ký thành công! Vui lòng kiểm tra email để xác thực tài khoản trước khi đăng nhập.");
+        setInfoMessage("Đăng ký thành công! Vui lòng kiểm tra email để xác thực tài khoản.");
       } catch (err: any) {
         setError(err.response?.data?.message || "Đăng ký thất bại.");
       } finally {
@@ -164,9 +147,7 @@ export default function AuthForm({ mode }: Props) {
       setInfoMessage(result.message ?? "Nhập mã OTP vừa được gửi tới email của bạn.");
       setAwaitingEmailVerification(false);
       setOtpCode("");
-      if (!isResend) {
-        setRememberDevice(false);
-      }
+      if (!isResend) setRememberDevice(false);
       startOtpCountdown();
       return;
     }
@@ -215,7 +196,7 @@ export default function AuthForm({ mode }: Props) {
     setError(null);
     try {
       await resendVerificationEmail(email);
-      setInfoMessage("Đã gửi lại email xác thực. Vui lòng kiểm tra hộp thư đến.");
+      setInfoMessage("Đã gửi lại email xác thực. Vui lòng kiểm tra hộp thư.");
     } catch (err: any) {
       setError(err.response?.data?.message || "Không thể gửi lại email xác thực.");
     } finally {
@@ -240,56 +221,104 @@ export default function AuthForm({ mode }: Props) {
       const result = await loginContext(email, password, otpStep.redirectTo, currentDeviceId);
       handleLoginResult(result, otpStep.redirectTo, currentDeviceId, true);
     } catch (err: any) {
-      setError(err.response?.data?.message || "Không thể gửi lại OTP, vui lòng thử lại.");
+      setError(err.response?.data?.message || "Không thể gửi lại OTP.");
     } finally {
       setResendOtpLoading(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+    <form onSubmit={handleSubmit} className="auth-form">
       {!otpStep && (
         <>
           {!isLogin && (
             <>
-              <div>
+              <div className="form-group">
                 <label>Họ và tên</label>
-                <input type="text" value={fullName} onChange={e => setFullName(e.target.value)} required style={{width: '100%', padding: '0.5rem'}} />
-              </div>
-              <div>
-                <label>Số điện thoại</label>
                 <input
                   type="text"
-                  inputMode="tel"
-                  autoComplete="tel"
+                  value={fullName}
+                  onChange={e => setFullName(e.target.value)}
+                  placeholder="Nguyễn Văn A"
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label>Số điện thoại</label>
+                <input
+                  type="tel"
                   value={phone}
                   onChange={e => setPhone(e.target.value)}
+                  placeholder="0901234567"
                   required
-                  style={{width: '100%', padding: '0.5rem'}}
-                  placeholder="Ví dụ: 0901234567"
                 />
               </div>
             </>
           )}
 
-          <div>
+          <div className="form-group">
             <label>Email</label>
-            <input type="email" value={email} onChange={e => setEmail(e.target.value)} required style={{width: '100%', padding: '0.5rem'}} />
+            <input
+              type="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              placeholder="email@example.com"
+              required
+            />
           </div>
-          <div>
+          
+          <div className="form-group">
             <label>Mật khẩu</label>
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)} required style={{width: '100%', padding: '0.5rem'}} />
+            <div className="input-password">
+              <input
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                placeholder="••••••••"
+                required
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword(!showPassword)}
+                tabIndex={-1}
+              >
+                {showPassword ? (
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+                    <line x1="1" y1="1" x2="23" y2="23"/>
+                  </svg>
+                ) : (
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                )}
+              </button>
+            </div>
           </div>
 
           {!isLogin && (
             <>
-              <div>
+              <div className="form-group">
                 <label>CCCD/CMND</label>
-                <input type="text" value={identityCard} onChange={e => setIdentityCard(e.target.value)} required style={{width: '100%', padding: '0.5rem'}} />
+                <input
+                  type="text"
+                  value={identityCard}
+                  onChange={e => setIdentityCard(e.target.value)}
+                  placeholder="012345678901"
+                  required
+                />
               </div>
-              <div>
-                <label>Bằng lái xe (Số GPLX)</label>
-                <input type="text" value={driverLicense} onChange={e => setDriverLicense(e.target.value)} required style={{width: '100%', padding: '0.5rem'}} />
+              <div className="form-group">
+                <label>Số giấy phép lái xe</label>
+                <input
+                  type="text"
+                  value={driverLicense}
+                  onChange={e => setDriverLicense(e.target.value)}
+                  placeholder="B2-123456"
+                  required
+                />
               </div>
             </>
           )}
@@ -297,41 +326,45 @@ export default function AuthForm({ mode }: Props) {
       )}
 
       {otpStep && (
-        <>
-          <div>
-            <label>Nhập mã OTP</label>
+        <div className="otp-section">
+          <div className="otp-header">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#0d9488" strokeWidth="1.5">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M12 8v4M12 16h.01"/>
+            </svg>
+            <h3>Xác thực OTP</h3>
+            <p>Mã OTP đã được gửi tới email của bạn</p>
+          </div>
+          
+          <div className="form-group">
+            <label>Nhập mã OTP (6 chữ số)</label>
             <input
               type="text"
               value={otpCode}
-              onChange={e => setOtpCode(e.target.value)}
-              required
-              style={{width: '100%', padding: '0.5rem'}}
+              onChange={e => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              placeholder="000000"
               maxLength={6}
+              required
+              className="otp-input"
             />
           </div>
-          <p>Mã OTP đã được gửi tới email của bạn. Vui lòng nhập trong vòng 5 phút.</p>
-          <label style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+
+          <label className="checkbox-label">
             <input
               type="checkbox"
               checked={rememberDevice}
               onChange={(e) => setRememberDevice(e.target.checked)}
             />
-            <span>Ghi nhớ thiết bị này</span>
+            <span>Ghi nhớ thiết bị này (30 ngày)</span>
           </label>
-          <small>Chỉ bật tuỳ chọn này trên thiết bị cá nhân để bỏ qua OTP trong 30 ngày.</small>
-          <div style={{ display: "flex", gap: "8px", alignItems: "center", marginTop: "4px" }}>
+          <small>Chỉ bật tùy chọn này trên thiết bị cá nhân</small>
+
+          <div className="otp-actions">
             <button
               type="button"
               onClick={handleResendOtp}
               disabled={otpCountdown > 0 || resendOtpLoading}
-              style={{
-                padding: '0.5rem 1rem',
-                borderRadius: '4px',
-                border: '1px solid #16a34a',
-                background: otpCountdown > 0 ? '#e5e7eb' : '#ffffff',
-                color: otpCountdown > 0 ? '#9ca3af' : '#16a34a',
-                cursor: otpCountdown > 0 ? 'not-allowed' : 'pointer'
-              }}
+              className="btn-secondary"
             >
               {resendOtpLoading
                 ? "Đang gửi..."
@@ -339,51 +372,66 @@ export default function AuthForm({ mode }: Props) {
                   ? `Gửi lại OTP (${otpCountdown}s)`
                   : "Gửi lại OTP"}
             </button>
-            {otpCountdown > 0 && (
-              <small>Bạn có thể gửi lại sau {otpCountdown}s</small>
-            )}
           </div>
-        </>
+        </div>
       )}
 
-      {error && <p style={{ color: "red" }}>{error}</p>}
-      {infoMessage && <p style={{ color: "#166534" }}>{infoMessage}</p>}
+      {error && (
+        <div className="message message--error">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          {error}
+        </div>
+      )}
+      
+      {infoMessage && (
+        <div className="message message--success">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+            <polyline points="22,4 12,14.01 9,11.01"/>
+          </svg>
+          {infoMessage}
+        </div>
+      )}
 
       {awaitingEmailVerification && (
         <button
           type="button"
-          disabled={resendLoading}
           onClick={handleResendVerification}
-          style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid #16a34a', background: 'white', color: '#16a34a', cursor: 'pointer' }}
+          disabled={resendLoading}
+          className="btn-secondary"
         >
           {resendLoading ? "Đang gửi..." : "Gửi lại email xác thực"}
         </button>
       )}
 
-      <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
-        <button
-          type="submit"
-          disabled={loading}
-          className="btn-primary"
-          style={{ flex: "1", padding: '0.75rem', background: 'green', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
-        >
-          {loading ? "Đang xử lý..." : otpStep ? "Xác nhận OTP" : (isLogin ? "Đăng nhập" : "Đăng ký")}
+      <div className="form-actions">
+        <button type="submit" disabled={loading} className="btn-primary">
+          {loading ? (
+            <>
+              <span className="spinner"></span>
+              Đang xử lý...
+            </>
+          ) : otpStep ? (
+            "Xác nhận OTP"
+          ) : isLogin ? (
+            "Đăng nhập"
+          ) : (
+            "Đăng ký"
+          )}
         </button>
+        
         {otpStep && (
-          <button
-            type="button"
-            onClick={resetOtpStep}
-            style={{ padding: '0.75rem', borderRadius: '4px', border: '1px solid #d1d5db', background: 'white', cursor: 'pointer' }}
-          >
-            Đăng nhập lại
+          <button type="button" onClick={resetOtpStep} className="btn-secondary">
+            Quay lại
           </button>
         )}
+        
         {!isLogin && registrationSuccess && (
-          <button
-            type="button"
-            onClick={() => navigate("/login")}
-            style={{ padding: '0.75rem', borderRadius: '4px', border: '1px solid #16a34a', background: 'white', color: '#16a34a', cursor: 'pointer' }}
-          >
+          <button type="button" onClick={() => navigate("/login")} className="btn-secondary">
             Đến trang đăng nhập
           </button>
         )}

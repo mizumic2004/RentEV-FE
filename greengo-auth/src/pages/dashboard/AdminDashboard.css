@@ -1,0 +1,170 @@
+/* AdminDashboard.css */
+
+.admin-dashboard {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.dashboard-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  gap: var(--space-4);
+  color: var(--text-muted);
+}
+
+/* Dashboard Grid */
+.dashboard-grid {
+  display: grid;
+  gap: var(--space-6);
+}
+
+@media (min-width: 1024px) {
+  .dashboard-grid {
+    grid-template-columns: 2fr 1fr;
+  }
+}
+
+.dashboard-card {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+}
+
+.dashboard-card .card-header {
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.dashboard-card .card-header h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.card-header-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dashboard-card .card-body {
+  padding: var(--space-5);
+}
+
+/* Recent Rentals */
+.recent-rentals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.rental-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3);
+  background: var(--bg-secondary);
+  border-radius: var(--radius-lg);
+  transition: background 0.2s ease;
+}
+
+.rental-item:hover {
+  background: var(--bg-tertiary);
+}
+
+.rental-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.rental-customer {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.rental-vehicle {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.rental-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+.rental-amount {
+  font-weight: 600;
+  color: var(--primary);
+}
+
+/* Quick Links */
+.quick-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.quick-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background: var(--bg-secondary);
+  border-radius: var(--radius-lg);
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.quick-link:hover {
+  background: var(--bg-tertiary);
+  transform: translateX(4px);
+}
+
+.quick-link-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-xl);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.quick-link-icon.primary {
+  background: var(--primary-bg);
+  color: var(--primary);
+}
+
+.quick-link-icon.accent {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.quick-link-icon.warning {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.quick-link-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.quick-link-title {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.quick-link-desc {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
